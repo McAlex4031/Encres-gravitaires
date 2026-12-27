@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#11101d">
+  <meta name="description" content="Encres Gravitaires — peignez la gravité, marchez au plafond et résolvez 12 niveaux.">
+  <title>Encres Gravitaires</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="gameCanvas" aria-label="Zone de jeu Encres Gravitaires"></canvas>
+
+  <section id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-box">
+        <strong id="levelName">Niveau 1</strong>
+        <span id="levelGoal">Atteignez le portail</span>
+      </div>
+      <div class="hud-box center">
+        <strong id="timerText">00:00</strong>
+        <span id="starsText">★ 0/3</span>
+      </div>
+      <div class="hud-actions">
+        <button id="undoButton" class="icon-button" type="button" aria-label="Effacer la dernière encre">↶</button>
+        <button id="restartLevelButton" class="icon-button" type="button" aria-label="Recommencer">↻</button>
+        <button id="pauseButton" class="icon-button" type="button" aria-label="Pause">Ⅱ</button>
+      </div>
+    </div>
+
+    <div id="inkPanel">
+      <div class="ink-head">
+        <span>ENCRE</span>
+        <strong id="inkText">100%</strong>
+      </div>
+      <div class="ink-bar"><div id="inkFill"></div></div>
+      <div id="palette" role="radiogroup" aria-label="Choisir la gravité à peindre">
+        <button class="paint selected" data-gravity="down" type="button"><i>↓</i><span>Bas</span><kbd>1</kbd></button>
+        <button class="paint" data-gravity="up" type="button"><i>↑</i><span>Haut</span><kbd>2</kbd></button>
+        <button class="paint" data-gravity="left" type="button"><i>←</i><span>Gauche</span><kbd>3</kbd></button>
+        <button class="paint" data-gravity="right" type="button"><i>→</i><span>Droite</span><kbd>4</kbd></button>
+        <button class="paint eraser" data-gravity="erase" type="button"><i>⌫</i><span>Gomme</span><kbd>5</kbd></button>
+      </div>
+      <p id="paintHint">Maintenez et dessinez dans le niveau pour peindre la gravité.</p>
+    </div>
+
+    <div id="touchMove" class="hidden">
+      <button id="touchLeft" type="button" aria-label="Aller à gauche">◀</button>
+      <button id="touchJump" type="button" aria-label="Sauter">▲</button>
+      <button id="touchRight" type="button" aria-label="Aller à droite">▶</button>
+    </div>
+
+    <div id="toast"></div>
+  </section>
+
+  <section id="mainMenu" class="screen">
+    <div class="panel hero">
+      <p class="eyebrow">PLATEFORME • PUZZLE • PEINTURE</p>
+      <h1>ENCRES<br><span>GRAVITAIRES</span></h1>
+      <p class="tagline">Et si la gravité se dessinait au pinceau ? Peignez le plafond, inversez une chute, faites voler les caisses.</p>
+
+      <div class="gravity-demo" aria-hidden="true">
+        <span class="demo down">↓</span>
+        <span class="demo up">↑</span>
+        <span class="demo left">←</span>
+        <span class="demo right">→</span>
+      </div>
+
+      <div class="menu-stats">
+        <div><strong id="menuStars">★ 0</strong><span>Étoiles</span></div>
+        <div><strong id="menuLevels">0/12</strong><span>Niveaux</span></div>
+        <div><strong id="menuSkin">●</strong><span>Esprit actuel</span></div>
+      </div>
+
+      <nav class="menu-actions">
+        <button id="continueButton" class="primary" type="button">▶ &nbsp;CONTINUER</button>
+        <button id="levelsButton" type="button">Choisir un niveau</button>
+        <button id="challengeButton" type="button">Mode Défi chronométré</button>
+        <button id="howButton" type="button">Comment jouer</button>
+        <button id="shopButton" type="button">Atelier des esprits</button>
+        <button id="statsButton" type="button">Statistiques & succès</button>
+        <button id="settingsButton" type="button">Paramètres & sauvegarde</button>
+      </nav>
+
+      <p class="controls-hint">
+        Flèches / Q-D : bouger &nbsp;•&nbsp; Espace / Z : sauter<br>
+        Souris ou doigt : peindre &nbsp;•&nbsp; 1 à 5 : changer d'encre &nbsp;•&nbsp; R : recommencer
+      </p>
+    </div>
+  </section>
+
+  <section id="levelsScreen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Les 12 toiles</h2>
+      <p class="subtitle">Terminez un niveau pour débloquer le suivant. Les étoiles débloquent des esprits dans l'atelier.</p>
+      <div id="levelGrid"></div>
+      <button class="backButton primary" type="button">Retour</button>
+    </div>
+  </section>
+
+  <section id="howScreen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Comment jouer</h2>
+      <div class="how-grid">
+        <article><strong>🎨 Peignez</strong><p>Choisissez une flèche, puis dessinez directement dans le niveau. La zone peinte impose sa gravité.</p></article>
+        <article><strong>🧭 Déplacez-vous</strong><p>Le héros marche toujours perpendiculairement à sa gravité. Au plafond, gauche et droite restent intuitifs.</p></article>
+        <article><strong>📦 Utilisez le décor</strong><p>Les caisses subissent aussi la peinture. Faites-les tomber sur les interrupteurs pour ouvrir les portes.</p></article>
+        <article><strong>★ Optimisez</strong><p>Ramassez les étoiles, économisez l'encre et terminez vite pour améliorer vos records.</p></article>
+      </div>
+      <div class="legend">
+        <span><i class="swatch down"></i>Gravité bas</span>
+        <span><i class="swatch up"></i>Gravité haut</span>
+        <span><i class="swatch left"></i>Gravité gauche</span>
+        <span><i class="swatch right"></i>Gravité droite</span>
+      </div>
+      <button class="backButton primary" type="button">Retour</button>
+    </div>
+  </section>
+
+  <section id="shopScreen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Atelier des esprits</h2>
+      <p id="shopStars" class="subtitle">★ 0 étoiles disponibles</p>
+      <div id="skinGrid" class="card-grid"></div>
+      <button class="backButton primary" type="button">Retour</button>
+    </div>
+  </section>
+
+  <section id="statsScreen" class="screen hidden">
+    <div class="panel wide">
+      <h2>Statistiques & succès</h2>
+      <div id="statsGrid" class="stats-grid"></div>
+      <h3>Succès</h3>
+      <div id="achievementList"></div>
+      <button class="backButton primary" type="button">Retour</button>
+    </div>
+  </section>
+
+  <section id="settingsScreen" class="screen hidden">
+    <div class="panel">
+      <h2>Paramètres & sauvegarde</h2>
+      <label class="setting">Musique <input id="musicRange" type="range" min="0" max="100" value="40"></label>
+      <label class="setting">Effets sonores <input id="sfxRange" type="range" min="0" max="100" value="70"></label>
+      <label class="setting">Vibrations mobiles <input id="vibrationToggle" type="checkbox" checked></label>
+      <label class="setting">Réduire les particules <input id="particlesToggle" type="checkbox"></label>
+      <div class="save-actions">
+        <button id="exportButton" type="button">Exporter la sauvegarde JSON</button>
+        <label class="file-button">Importer une sauvegarde<input id="importInput" type="file" accept="application/json,.json"></label>
+        <button id="resetButton" class="danger" type="button">Réinitialiser toutes les données</button>
+      </div>
+      <p id="settingsMessage" class="subtitle"></p>
+      <button class="backButton primary" type="button">Retour</button>
+    </div>
+  </section>
+
+  <section id="pauseScreen" class="screen hidden">
+    <div class="panel compact">
+      <h2>Pause</h2>
+      <p class="subtitle">La peinture sèche doucement…</p>
+      <nav class="menu-actions">
+        <button id="resumeButton" class="primary" type="button">Reprendre</button>
+        <button id="pauseRestartButton" type="button">Recommencer le niveau</button>
+        <button id="pauseLevelsButton" type="button">Choisir un niveau</button>
+        <button id="quitButton" type="button">Menu principal</button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="completeScreen" class="screen hidden">
+    <div class="panel compact">
+      <p class="eyebrow">TOILE TERMINÉE</p>
+      <div id="completeStars">★★★</div>
+      <h2 id="completeTitle">Magnifique !</h2>
+      <div id="completeStats" class="stats-grid"></div>
+      <nav class="menu-actions">
+        <button id="nextLevelButton" class="primary" type="button">Niveau suivant →</button>
+        <button id="replayLevelButton" type="button">Rejouer pour mieux faire</button>
+        <button id="completeLevelsButton" type="button">Tous les niveaux</button>
+      </nav>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
